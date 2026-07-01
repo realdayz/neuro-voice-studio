@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroVoice Studio • AI Voice Lab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@500;600&display=swap');
+        
+        :root {
+            --accent: #6366f1;
+        }
+        
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .font-display {
+            font-family: 'Space Grotesk', 'Inter', sans-serif;
+            font-weight: 600;
+        }
+
+        .glass {
+            background: rgba(255,255,255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255, 0.08);
+        }
+
+        .section-card {
+            background: #18181b;
+            border: 1px solid #27272a;
+        }
+
+        .nav-tab {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .nav-tab.active {
+            background: #27272a;
+            color: white;
+            border-bottom: 3px solid #6366f1;
+        }
+
+        .slider {
+            accent-color: #6366f1;
+        }
+
+        .voice-option {
+            transition: background 0.1s ease;
+        }
+        .voice-option:hover {
+            background: #27272a;
+        }
+
+        .tts-visualizer {
+            height: 48px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .tts-bar {
+            width: 5px;
+            background: #6366f1;
+            border-radius: 9999px;
+            transition: height 0.1s ease;
+        }
+
+        .history-item {
+            transition: all 0.2s ease;
+        }
+        .history-item:hover {
+            background: #27272a;
+        }
+
+        .modal {
+            animation: modalPop 0.2s ease forwards;
+        }
+
+        @keyframes modalPop {
+            from { transform: scale(0.95); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .waveform {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            height: 40px;
+        }
+        .waveform-bar {
+            width: 4px;
+            background: linear-gradient(to top, #6366f1, #a5b4fc);
+            border-radius: 9999px;
+            animation: waveform 1.2s infinite ease-in-out;
+        }
+        .waveform-bar:nth-child(2) { animation-delay: 0.2s; }
+        .waveform-bar:nth-child(3) { animation-delay: 0.4s; }
+        .waveform-bar:nth-child(4) { animation-delay: 0.1s; }
+        .waveform-bar:nth-child(5) { animation-delay: 0.3s; }
+
+        .speaking .tts-bar {
+            animation: speakingBars 0.8s infinite ease-in-out;
+        }
+
+        @keyframes speakingBars {
+            0%, 100% { height: 8px; }
+            50% { height: 42px; }
+        }
+
+        .dropzone {
+            transition: all 0.2s ease;
+        }
+        .dropzone.dragover {
+            background: #27272a;
+            border-color: #6366f1;
+        }
+
+        .metric {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-200">
+    <!-- Navbar -->
+    <nav class="border-b border-zinc-800 bg-zinc-950/80 backdrop-blur-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-x-3">
+                <div class="w-10 h-10 bg-indigo-600 rounded-2xl flex items-center justify-center">
+                    <i class="fa-solid fa-microphone-lines text-white text-2xl"></i>
+                </div>
+                <div>
+                    <span class="font-display text-2xl font-semibold tracking-tighter">NeuroVoice</span>
+                    <span class="text-xs text-zinc-500 font-mono ml-1">STUDIO</span>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-x-2">
+                <div class="hidden md:flex items-center bg-zinc-900 rounded-3xl p-1 text-sm">
+                    <button onclick="switchTab(0)" id="tab-0"
+                            class="nav-tab active px-5 py-1.5 rounded-3xl text-sm font-medium flex items-center gap-x-2">
+                        <i class="fa-solid fa-comment-dots"></i>
+                        <span>Текст → Голос</span>
+                    </button>
+                    <button onclick="switchTab(1)" id="tab-1"
+                            class="nav-tab px-5 py-1.5 rounded-3xl text-sm font-medium flex items-center gap-x-2">
+                        <i class="fa-solid fa-user-astronaut"></i>
+                        <span>Клонирование</span>
+                    </button>
+                </div>
+                
+                <a href="https://github.com/realdayz/neuro-voice-studio" target="_blank"
+                   class="flex items-center gap-x-2 px-4 py-2 text-sm bg-zinc-900 hover:bg-zinc-800 transition-colors rounded-3xl border border-zinc-800">
+                    <i class="fa-brands fa-github"></i>
+                    <span class="hidden sm:inline text-xs">GitHub</span>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-6 pt-8 pb-16">
+        <!-- Hero Header -->
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between mb-8">
+            <div>
+                <div class="inline-flex items-center gap-x-2 px-4 py-1 rounded-3xl bg-zinc-900 text-xs font-mono tracking-[2px] text-indigo-400 mb-3">
+                    <div class="w-2 h-2 bg-indigo-500 rounded-full animate-pulse"></div>
+                    AI-POWERED VOICE LAB
+                </div>
+                <h1 class="font-display text-5xl md:text-6xl font-semibold tracking-tighter">NeuroVoice Studio</h1>
+                <p class="text-xl text-zinc-400 mt-2 max-w-md">Генерируй естественный голос из текста и клонируй любой голос за секунды</p>
+            </div>
+            
+            <div class="mt-6 md:mt-0 flex items-center gap-x-3 text-sm">
+                <div class="px-4 py-2 bg-zinc-900 rounded-3xl flex items-center gap-x-2 text-xs">
+                    <i class="fa-solid fa-globe text-emerald-400"></i>
+                    <span>Работает в любом браузере</span>
+                </div>
+                <div onclick="showInfoModal()" 
+                     class="cursor-pointer px-4 py-2 bg-zinc-900 hover:bg-zinc-800 transition-colors rounded-3xl flex items-center gap-x-2 text-xs">
+                    <i class="fa-solid fa-info-circle"></i>
+                    <span>Как это работает</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- TTS Panel -->
+        <div id="tts-panel">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Text Input -->
+                <div class="lg:col-span-7 section-card rounded-3xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-x-3">
+                            <i class="fa-solid fa-keyboard text-indigo-400"></i>
+                            <span class="font-semibold text-lg">Текст для озвучки</span>
+                        </div>
+                        <div class="text-xs px-3 py-1 bg-zinc-900 rounded-2xl text-zinc-400" id="char-count">0 / 3000</div>
+                    </div>
+                    
+                    <textarea id="tts-text" rows="6" 
+                              class="w-full bg-zinc-900 border border-zinc-800 focus:border-indigo-500 transition-colors rounded-2xl p-5 text-base resize-y min-h-[140px]"
+                              placeholder="Введите текст для генерации голоса... Например: Привет! Меня зовут НейроВойс. Я могу говорить с любой интонацией и даже клонировать твой голос."></textarea>
+                    
+                    <div class="flex items-center justify-between mt-3 text-xs">
+                        <div class="flex items-center gap-x-4">
+                            <button onclick="useExample(0)" 
+                                    class="px-3 py-1.5 hover:bg-zinc-800 transition-colors rounded-2xl flex items-center gap-x-1.5 text-xs">
+                                <i class="fa-solid fa-magic"></i> <span>Пример 1</span>
+                            </button>
+                            <button onclick="useExample(1)" 
+                                    class="px-3 py-1.5 hover:bg-zinc-800 transition-colors rounded-2xl flex items-center gap-x-1.5 text-xs">
+                                <i class="fa-solid fa-magic"></i> <span>Пример 2</span>
+                            </button>
+                        </div>
+                        <button onclick="clearText()" 
+                                class="text-zinc-400 hover:text-zinc-200 flex items-center gap-x-1 text-xs">
+                            <i class="fa-solid fa-times"></i> <span>Очистить</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Voice Controls -->
+                <div class="lg:col-span-5 section-card rounded-3xl p-6 flex flex-col">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="font-semibold flex items-center gap-x-2">
+                            <i class="fa-solid fa-user-voice text-indigo-400"></i> 
+                            Голос и настройки
+                        </span>
+                    </div>
+
+                    <div class="space-y-4 flex-1">
+                        <!-- Language -->
+                        <div>
+                            <label class="text-xs text-zinc-400 block mb-1.5">Язык</label>
+                            <select id="language-select" onchange="filterVoices()" 
+                                    class="w-full bg-zinc-900 border border-zinc-700 rounded-2xl px-4 py-3 text-sm">
+                                <option value="">Все языки</option>
+                                <option value="ru-RU">🇷🇺 Русский</option>
+                                <option value="en-US">🇺🇸 English (US)</option>
+                                <option value="en-GB">🇬🇧 English (UK)</option>
+                                <option value="de-DE">🇩🇪 Deutsch</option>
+                                <option value="fr-FR">🇫🇷 Français</option>
+                                <option value="es-ES">🇪🇸 Español</option>
+                            </select>
+                        </div>
+
+                        <!-- Voice -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-xs text-zinc-400">Голос</label>
+                                <button onclick="refreshVoices()" 
+                                        class="text-[10px] px-2.5 py-0.5 hover:bg-zinc-800 rounded-xl flex items-center gap-x-1 text-indigo-400">
+                                    <i class="fa-solid fa-sync fa-xs"></i> <span>Обновить</span>
+                                </button>
+                            </div>
+                            <select id="voice-select" 
+                                    class="w-full bg-zinc-900 border border-zinc-700 rounded-2xl px-4 py-3 text-sm">
+                                <option value="">Загрузка голосов...</option>
+                            </select>
+                        </div>
+
+                        <!-- Sliders -->
+                        <div class="grid grid-cols-3 gap-4 pt-2">
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="text-zinc-400">Скорость</span>
+                                    <span id="rate-value" class="font-mono text-indigo-300">1.0</span>
+                                </div>
+                                <input type="range" id="rate-slider" min="0.5" max="2" step="0.1" value="1" 
+                                       class="slider w-full" oninput="updateSliderValue('rate')">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="text-zinc-400">Высота</span>
+                                    <span id="pitch-value" class="font-mono text-indigo-300">1.0</span>
+                                </div>
+                                <input type="range" id="pitch-slider" min="0.5" max="2" step="0.1" value="1" 
+                                       class="slider w-full" oninput="updateSliderValue('pitch')">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="text-zinc-400">Громкость</span>
+                                    <span id="volume-value" class="font-mono text-indigo-300">1.0</span>
+                                </div>
+                                <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="1" 
+                                       class="slider w-full" oninput="updateSliderValue('volume')">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Emotion Presets -->
+                    <div class="mt-auto pt-4 border-t border-zinc-800">
+                        <div class="text-xs text-zinc-400 mb-2">Пресеты эмоций</div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="applyPreset(1, 1)" class="text-xs px-3 py-1 bg-zinc-900 hover:bg-zinc-800 rounded-2xl transition-colors">Нормальный</button>
+                            <button onclick="applyPreset(1.3, 1.15)" class="text-xs px-3 py-1 bg-zinc-900 hover:bg-zinc-800 rounded-2xl transition-colors">Радостный</button>
+                            <button onclick="applyPreset(0.85, 0.9)" class="text-xs px-3 py-1 bg-zinc-900 hover:bg-zinc-800 rounded-2xl transition-colors">Спокойный</button>
+                            <button onclick="applyPreset(1.1, 0.75)" class="text-xs px-3 py-1 bg-zinc-900 hover:bg-zinc-800 rounded-2xl transition-colors">Драматичный</button>
+                            <button onclick="applyPreset(0.7, 0.85)" class="text-xs px-3 py-1 bg-zinc-900 hover:bg-zinc-800 rounded-2xl transition-colors">Шепот</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Bar -->
+                <div class="lg:col-span-12 flex flex-col sm:flex-row items-center gap-3 pt-2">
+                    <button onclick="speakText()" 
+                            class="flex-1 sm:flex-none px-8 py-4 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 transition-all rounded-3xl font-semibold flex items-center justify-center gap-x-3 text-lg shadow-lg shadow-indigo-950">
+                        <i class="fa-solid fa-play mr-1"></i> 
+                        <span>Воспроизвести</span>
+                    </button>
+                    
+                    <button onclick="stopSpeaking()" 
+                            class="px-6 py-4 bg-zinc-800 hover:bg-zinc-700 transition-colors rounded-3xl flex items-center justify-center gap-x-2">
+                        <i class="fa-solid fa-stop"></i>
+                        <span class="hidden sm:inline">Остановить</span>
+                    </button>
+
+                    <div class="flex-1"></div>
+
+                    <div id="tts-status" class="hidden items-center gap-x-2 text-sm text-emerald-400 bg-emerald-950/50 px-4 h-12 rounded-3xl">
+                        <div class="tts-visualizer" id="visualizer">
+                            <div class="tts-bar h-3"></div>
+                            <div class="tts-bar h-6"></div>
+                            <div class="tts-bar h-4"></div>
+                            <div class="tts-bar h-8"></div>
+                            <div class="tts-bar h-5"></div>
+                        </div>
+                        <span class="font-medium">Говорю...</span>
+                    </div>
+                </div>
+
+                <!-- History -->
+                <div class="lg:col-span-12 mt-4">
+                    <div class="flex items-center justify-between mb-3 px-1">
+                        <span class="font-semibold text-sm flex items-center gap-x-2">
+                            <i class="fa-solid fa-history text-zinc-400"></i> 
+                            История генераций
+                        </span>
+                        <button onclick="clearHistory()" class="text-xs text-zinc-400 hover:text-red-400 transition-colors">Очистить</button>
+                    </div>
+                    <div id="history-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Voice Cloning Panel -->
+        <div id="clone-panel" class="hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Reference Voice -->
+                <div class="section-card rounded-3xl p-6">
+                    <div class="flex items-center gap-x-3 mb-5">
+                        <i class="fa-solid fa-microphone text-rose-400"></i>
+                        <span class="font-semibold text-lg">Референсный голос</span>
+                    </div>
+
+                    <!-- Upload / Record -->
+                    <div id="reference-zone" class="dropzone border-2 border-dashed border-zinc-700 hover:border-zinc-500 rounded-3xl p-8 text-center cursor-pointer" 
+                         ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" onclick="document.getElementById('audio-upload').click()">
+                        <input type="file" id="audio-upload" accept="audio/*" class="hidden" onchange="handleAudioUpload(event)">
+                        
+                        <div id="upload-prompt">
+                            <i class="fa-solid fa-cloud-upload-alt text-4xl text-zinc-400 mb-4"></i>
+                            <p class="font-medium">Загрузите аудио или запишите голос</p>
+                            <p class="text-xs text-zinc-500 mt-1">MP3, WAV, M4A • до 30 сек рекомендуется</p>
+                            
+                            <div class="mt-5 flex justify-center gap-x-3">
+                                <button onclick="event.stopImmediatePropagation(); startVoiceRecording();" 
+                                        class="px-5 py-2.5 text-sm bg-zinc-800 hover:bg-zinc-700 rounded-2xl flex items-center gap-x-2">
+                                    <i class="fa-solid fa-microphone"></i> 
+                                    <span>Записать голос</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="reference-loaded" class="hidden">
+                            <div class="flex items-center justify-center gap-x-4">
+                                <div>
+                                    <i class="fa-solid fa-file-audio text-3xl text-emerald-400"></i>
+                                </div>
+                                <div class="text-left">
+                                    <div id="ref-filename" class="font-medium text-sm"></div>
+                                    <div id="ref-duration" class="text-xs text-zinc-400"></div>
+                                </div>
+                            </div>
+
+                            <div class="mt-4 flex justify-center gap-x-2">
+                                <button onclick="playReferenceAudio(event)" 
+                                        class="px-4 py-2 text-xs bg-emerald-600 hover:bg-emerald-500 rounded-2xl flex items-center gap-x-2">
+                                    <i class="fa-solid fa-play"></i> <span>Прослушать</span>
+                                </button>
+                                <button onclick="removeReference(event)" 
+                                        class="px-4 py-2 text-xs bg-zinc-800 hover:bg-zinc-700 rounded-2xl flex items-center gap-x-2">
+                                    <i class="fa-solid fa-trash"></i> <span>Удалить</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recording UI -->
+                    <div id="recording-ui" class="hidden mt-4 p-4 bg-zinc-900 rounded-2xl">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-x-3">
+                                <div class="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
+                                <span class="font-mono text-sm" id="record-timer">00:00</span>
+                            </div>
+                            <button onclick="stopVoiceRecording()" 
+                                    class="px-5 py-1.5 text-xs bg-red-600 hover:bg-red-500 rounded-2xl flex items-center gap-x-2">
+                                <i class="fa-solid fa-stop"></i> 
+                                <span>Остановить запись</span>
+                            </button>
+                        </div>
+                        <div class="waveform justify-center mt-3" id="record-waveform">
+                            <div class="waveform-bar h-3 w-1.5"></div>
+                            <div class="waveform-bar h-6 w-1.5"></div>
+                            <div class="waveform-bar h-4 w-1.5"></div>
+                            <div class="waveform-bar h-7 w-1.5"></div>
+                            <div class="waveform-bar h-5 w-1.5"></div>
+                        </div>
+                    </div>
+
+                    <!-- Voice Analysis (mock) -->
+                    <div id="voice-analysis" class="hidden mt-6">
+                        <div class="text-xs uppercase tracking-widest text-zinc-400 mb-3">Характеристики голоса</div>
+                        <div class="grid grid-cols-2 gap-3 text-sm">
+                            <div class="bg-zinc-900 rounded-2xl p-3">
+                                <div class="text-xs text-zinc-400">Средний pitch</div>
+                                <div id="metric-pitch" class="font-mono text-lg text-white">—</div>
+                            </div>
+                            <div class="bg-zinc-900 rounded-2xl p-3">
+                                <div class="text-xs text-zinc-400">Темп речи</div>
+                                <div id="metric-tempo" class="font-mono text-lg text-white">—</div>
+                            </div>
+                            <div class="bg-zinc-900 rounded-2xl p-3">
+                                <div class="text-xs text-zinc-400">Энергия</div>
+                                <div id="metric-energy" class="font-mono text-lg text-white">—</div>
+                            </div>
+                            <div class="bg-zinc-900 rounded-2xl p-3">
+                                <div class="text-xs text-zinc-400">Уникальность</div>
+                                <div id="metric-unique" class="font-mono text-lg text-white">—</div>
+                            </div>
+                        </div>
+                        <button onclick="analyzeVoice()" 
+                                class="mt-4 w-full text-xs py-2.5 bg-zinc-800 hover:bg-zinc-700 rounded-2xl flex items-center justify-center gap-x-2">
+                            <i class="fa-solid fa-chart-bar"></i> 
+                            <span>Переанализировать голос</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Clone & Generate -->
+                <div class="section-card rounded-3xl p-6 flex flex-col">
+                    <div class="flex items-center gap-x-3 mb-5">
+                        <i class="fa-solid fa-magic text-violet-400"></i>
+                        <span class="font-semibold text-lg">Сгенерировать в клонированном голосе</span>
+                    </div>
+
+                    <textarea id="clone-text" rows="5" 
+                              class="flex-1 bg-zinc-900 border border-zinc-700 focus:border-violet-500 transition-colors rounded-2xl p-5 text-base"
+                              placeholder="Введите текст, который должен сказать клонированный голос..."></textarea>
+
+                    <div class="mt-4">
+                        <button onclick="cloneAndSpeak()" 
+                                class="w-full py-4 bg-violet-600 hover:bg-violet-500 active:bg-violet-700 transition-all rounded-3xl font-semibold flex items-center justify-center gap-x-3 text-lg">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>Клонировать и озвучить</span>
+                        </button>
+                        
+                        <p class="text-center text-[10px] text-zinc-500 mt-3">Демо-режим. Реальное клонирование требует серверной модели (XTTS / RVC)</p>
+                    </div>
+
+                    <div id="clone-result" class="hidden mt-auto pt-4 border-t border-zinc-800">
+                        <div class="flex items-center justify-between text-xs mb-2">
+                            <span class="text-emerald-400 flex items-center gap-x-1.5">
+                                <i class="fa-solid fa-check-circle"></i> 
+                                <span>Голос успешно клонирован</span>
+                            </span>
+                        </div>
+                        <button onclick="playClonedResult()" 
+                                class="w-full py-3 text-sm bg-emerald-600 hover:bg-emerald-500 rounded-2xl flex items-center justify-center gap-x-2">
+                            <i class="fa-solid fa-play"></i> 
+                            <span>Прослушать клонированный голос</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Modal -->
+    <div id="info-modal" onclick="if (event.target.id === 'info-modal') hideInfoModal()" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center z-[100]">
+        <div onclick="event.stopImmediatePropagation()" class="modal bg-zinc-900 border border-zinc-700 rounded-3xl max-w-lg w-full mx-4 p-7">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h3 class="font-semibold text-xl">Как работает NeuroVoice Studio</h3>
+                    <p class="text-sm text-zinc-400 mt-1">Прозрачная информация о технологиях</p>
+                </div>
+                <button onclick="hideInfoModal()" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-times text-xl"></i></button>
+            </div>
+
+            <div class="mt-6 space-y-5 text-sm">
+                <div class="flex gap-4">
+                    <div class="w-8 h-8 flex-shrink-0 bg-indigo-950 text-indigo-400 rounded-2xl flex items-center justify-center"><i class="fa-solid fa-comment-dots"></i></div>
+                    <div>
+                        <div class="font-medium">Генерация речи (TTS)</div>
+                        <div class="text-zinc-400 text-xs mt-0.5">Используется встроенный в браузер Web Speech API (SpeechSynthesis). Работает полностью локально, поддерживает русский язык и множество голосов системы.</div>
+                    </div>
+                </div>
+                <div class="flex gap-4">
+                    <div class="w-8 h-8 flex-shrink-0 bg-rose-950 text-rose-400 rounded-2xl flex items-center justify-center"><i class="fa-solid fa-user-astronaut"></i></div>
+                    <div>
+                        <div class="font-medium">Клонирование голоса</div>
+                        <div class="text-zinc-400 text-xs mt-0.5">Это демонстрационный интерфейс. Для настоящего клонирования (сохранение тембра, акцента, манеры речи) требуется тяжёлая ML-модель: Coqui XTTS, Tortoise, RVC или коммерческие API (ElevenLabs, Azure, Play.ht).</div>
+                    </div>
+                </div>
+                <div class="text-[10px] bg-zinc-950 p-3 rounded-2xl text-zinc-400">
+                    Ты можешь легко расширить приложение: добавить backend на Python (FastAPI) + интеграцию с Hugging Face или локальной моделю. Код открыт — делай форк!
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="text-center text-xs text-zinc-500 pb-8">
+        Сделано с ❤️ при помощью Grok • <a href="https://github.com/realdayz/neuro-voice-studio" class="hover:text-zinc-300">Исходный код на GitHub</a> • Готово к деплою на Pages
+    </footer>
+
+    <script>
+        // Tailwind script
+        function initTailwind() {
+            document.documentElement.style.setProperty('--accent', '#6366f1');
+            
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            'display': ['Space Grotesk', 'Inter', 'system-ui', 'sans-serif']
+                        }
+                    }
+                }
+            };
+        }
+
+        let currentVoices = [];
+        let isSpeaking = false;
+        let speechQueue = [];
+        let currentUtterance = null;
+        let history = [];
+        let referenceAudio = null;
+        let referenceAudioURL = null;
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let recordInterval = null;
+        let clonedAudioBlob = null;
+
+        function updateSliderValue(type) {
+            const valueEl = document.getElementById(type + '-value');
+            const slider = document.getElementById(type + '-slider');
+            
+            if (type === 'volume') {
+                valueEl.textContent = parseFloat(slider.value).toFixed(1);
+            } else {
+                valueEl.textContent = parseFloat(slider.value).toFixed(1);
+            }
+        }
+
+        function initSliders() {
+            ['rate', 'pitch', 'volume'].forEach(type => {
+                const slider = document.getElementById(type + '-slider');
+                const valueEl = document.getElementById(type + '-value');
+                
+                if (slider && valueEl) {
+                    valueEl.textContent = parseFloat(slider.value).toFixed(1);
+                    
+                    slider.addEventListener('input', () => {
+                        valueEl.textContent = parseFloat(slider.value).toFixed(1);
+                    });
+                }
+            });
+        }
+
+        function refreshVoices() {
+            const select = document.getElementById('voice-select');
+            select.innerHTML = '<option value="">Загрузка голосов...</option>';
+            
+            setTimeout(() => {
+                currentVoices = speechSynthesis.getVoices();
+                
+                if (currentVoices.length === 0) {
+                    // Fallback message
+                    select.innerHTML = '<option value="">Голоса не найдены. Попробуйте обновить страницу.</option>';
+                    return;
+                }
+                
+                populateVoiceSelect();
+            }, 300);
+        }
+
+        function populateVoiceSelect(filteredLang = '') {
+            const select = document.getElementById('voice-select');
+            select.innerHTML = '';
+            
+            let voices = currentVoices;
+            
+            if (filteredLang) {
+                voices = voices.filter(v => v.lang === filteredLang || v.lang.startsWith(filteredLang.split('-')[0]));
+            }
+            
+            if (voices.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = 'Нет голосов для выбранного языка';
+                select.appendChild(opt);
+                return;
+            }
+
+            // Sort: prefer Russian first if available
+            voices.sort((a, b) => {
+                const aRu = a.lang.includes('ru');
+                const bRu = b.lang.includes('ru');
+                if (aRu && !bRu) return -1;
+                if (!aRu && bRu) return 1;
+                return a.name.localeCompare(b.name);
+            });
+
+            voices.forEach((voice, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = `${voice.name} (${voice.lang})`;
+                if (voice.default) option.textContent += ' • default';
+                select.appendChild(option);
+            });
+
+            // Auto select first good Russian voice if available
+            if (!filteredLang && voices.some(v => v.lang.includes('ru'))) {
+                const ruIndex = voices.findIndex(v => v.lang.includes('ru'));
+                if (ruIndex > -1) select.value = ruIndex;
+            }
+        }
+
+        function filterVoices() {
+            const lang = document.getElementById('language-select').value;
+            populateVoiceSelect(lang);
+        }
+
+        function applyPreset(rate, pitch) {
+            document.getElementById('rate-slider').value = rate;
+            document.getElementById('pitch-slider').value = pitch;
+            
+            document.getElementById('rate-value').textContent = rate.toFixed(1);
+            document.getElementById('pitch-value').textContent = pitch.toFixed(1);
+        }
+
+        function getSelectedVoice() {
+            const select = document.getElementById('voice-select');
+            if (!select.value || currentVoices.length === 0) return null;
+            
+            const idx = parseInt(select.value);
+            return currentVoices[idx] || null;
+        }
+
+        function splitIntoSentences(text) {
+            // Simple sentence splitter for Russian and English
+            return text.match(/[^.!?]+[.!?]+/g) || [text];
+        }
+
+        function speakText() {
+            const text = document.getElementById('tts-text').value.trim();
+            if (!text) {
+                alert('Пожалуйста, введите текст для озвучки');
+                return;
+            }
+
+            stopSpeaking();
+
+            const voice = getSelectedVoice();
+            const rate = parseFloat(document.getElementById('rate-slider').value);
+            const pitch = parseFloat(document.getElementById('pitch-slider').value);
+            const volume = parseFloat(document.getElementById('volume-slider').value);
+
+            const sentences = splitIntoSentences(text);
+            speechQueue = [];
+
+            sentences.forEach((sentence, i) => {
+                const utterance = new SpeechSynthesisUtterance(sentence.trim());
+                if (voice) utterance.voice = voice;
+                utterance.rate = rate;
+                utterance.pitch = pitch;
+                utterance.volume = volume;
+                utterance.lang = voice ? voice.lang : 'ru-RU';
+
+                utterance.onend = () => {
+                    if (i === sentences.length - 1) {
+                        finishSpeaking();
+                    }
+                };
+
+                speechQueue.push(utterance);
+            });
+
+            if (speechQueue.length > 0) {
+                currentUtterance = speechQueue[0];
+                isSpeaking = true;
+                updateSpeakingUI(true);
+                
+                // Start speaking queue
+                speechSynthesis.speak(currentUtterance);
+                
+                // Chain the rest
+                for (let i = 1; i < speechQueue.length; i++) {
+                    speechQueue[i-1].onend = () => {
+                        currentUtterance = speechQueue[i];
+                        speechSynthesis.speak(currentUtterance);
+                    };
+                }
+
+                // Add to history
+                addToHistory(text, voice ? voice.name : 'System Voice', rate, pitch);
+            }
+        }
+
+        function finishSpeaking() {
+            isSpeaking = false;
+            updateSpeakingUI(false);
+            speechQueue = [];
+            currentUtterance = null;
+        }
+
+        function stopSpeaking() {
+            if (speechSynthesis.speaking) {
+                speechSynthesis.cancel();
+            }
+            finishSpeaking();
+        }
+
+        function updateSpeakingUI(speaking) {
+            const status = document.getElementById('tts-status');
+            const visualizer = document.getElementById('visualizer');
+            
+            if (speaking) {
+                status.style.display = 'flex';
+                visualizer.classList.add('speaking');
+            } else {
+                status.style.display = 'none';
+                visualizer.classList.remove('speaking');
+            }
+        }
+
+        function addToHistory(text, voiceName, rate, pitch) {
+            const item = {
+                id: Date.now(),
+                text: text.length > 120 ? text.substring(0, 117) + '...' : text,
+                fullText: text,
+                voice: voiceName,
+                rate: rate,
+                pitch: pitch,
+                timestamp: new Date().toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'})
+            };
+            
+            history.unshift(item);
+            if (history.length > 12) history.pop();
+            
+            localStorage.setItem('neurovoice_history', JSON.stringify(history));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('history-list');
+            container.innerHTML = '';
+            
+            if (history.length === 0) {
+                container.innerHTML = `<div class="col-span-full text-center py-6 text-xs text-zinc-500">История пуста. Сгенерируйте первый голос.</div>`;
+                return;
+            }
+
+            history.forEach(item => {
+                const div = document.createElement('div');
+                div.className = `history-item bg-zinc-900 border border-zinc-800 rounded-2xl p-4 cursor-pointer flex flex-col`;
+                
+                div.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div class="text-xs text-emerald-400 font-mono">${item.timestamp}</div>
+                        <div class="text-[10px] px-2 py-0.5 bg-zinc-800 rounded text-zinc-400">${item.voice}</div>
+                    </div>
+                    <div class="text-sm mt-2 line-clamp-2 text-zinc-300">${item.text}</div>
+                    <div class="flex items-center justify-between mt-auto pt-3">
+                        <div class="text-[10px] text-zinc-500">${item.rate.toFixed(1)}x • ${item.pitch.toFixed(1)} pitch</div>
+                        <div class="flex gap-x-1">
+                            <button onclick="replayFromHistory(${item.id}, event)" 
+                                    class="text-xs px-2.5 py-1 bg-zinc-800 hover:bg-indigo-600 hover:text-white transition-colors rounded-xl flex items-center gap-x-1">
+                                <i class="fa-solid fa-play fa-xs"></i>
+                            </button>
+                            <button onclick="deleteHistoryItem(${item.id}, event)" 
+                                    class="text-xs px-2 py-1 text-red-400 hover:bg-red-950 transition-colors rounded-xl">
+                                <i class="fa-solid fa-trash fa-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                // Click on card replays
+                div.onclick = (e) => {
+                    if (!e.target.closest('button')) {
+                        replayFromHistory(item.id, e);
+                    }
+                };
+                
+                container.appendChild(div);
+            });
+        }
+
+        function replayFromHistory(id, e) {
+            e.stopImmediatePropagation();
+            
+            const item = history.find(h => h.id === id);
+            if (!item) return;
+
+            document.getElementById('tts-text').value = item.fullText;
+            
+            // Restore settings
+            document.getElementById('rate-slider').value = item.rate;
+            document.getElementById('pitch-slider').value = item.pitch;
+            document.getElementById('rate-value').textContent = item.rate.toFixed(1);
+            document.getElementById('pitch-value').textContent = item.pitch.toFixed(1);
+
+            // Try to find and select similar voice
+            setTimeout(() => {
+                speakText();
+            }, 120);
+        }
+
+        function deleteHistoryItem(id, e) {
+            e.stopImmediatePropagation();
+            history = history.filter(h => h.id !== id);
+            localStorage.setItem('neurovoice_history', JSON.stringify(history));
+            renderHistory();
+        }
+
+        function clearHistory() {
+            if (confirm('Очистить всю историю генераций?')) {
+                history = [];
+                localStorage.removeItem('neurovoice_history');
+                renderHistory();
+            }
+        }
+
+        function clearText() {
+            document.getElementById('tts-text').value = '';
+            document.getElementById('char-count').textContent = '0 / 3000';
+        }
+
+        function useExample(num) {
+            const examples = [
+                'Привет! Я НейроВойс — твой персональный голосовой ассистент. Я могу читать любые тексты с естественной интонацией и эмоциями.',
+                'В тихом омуте черти водятся. Но в нашем случае в тихом коде баги водятся. Особенно после рефакторинга в пятницу вечером.'
+            ];
+            
+            document.getElementById('tts-text').value = examples[num] || examples[0];
+            updateCharCount();
+        }
+
+        function updateCharCount() {
+            const textarea = document.getElementById('tts-text');
+            const countEl = document.getElementById('char-count');
+            
+            textarea.addEventListener('input', () => {
+                const len = textarea.value.length;
+                countEl.textContent = `${len} / 3000`;
+                if (len > 3000) {
+                    countEl.style.color = '#f87171';
+                } else {
+                    countEl.style.color = '';
+                }
+            });
+        }
+
+        // ============ VOICE CLONING SECTION ============
+        function handleAudioUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            loadReferenceAudio(file);
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const zone = document.getElementById('reference-zone');
+            zone.classList.remove('dragover');
+            
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('audio/')) {
+                loadReferenceAudio(file);
+            }
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            document.getElementById('reference-zone').classList.add('dragover');
+        }
+
+        function handleDragLeave(e) {
+            document.getElementById('reference-zone').classList.remove('dragover');
+        }
+
+        function loadReferenceAudio(file) {
+            const zone = document.getElementById('reference-zone');
+            
+            if (referenceAudioURL) {
+                URL.revokeObjectURL(referenceAudioURL);
+            }
+
+            referenceAudio = file;
+            referenceAudioURL = URL.createObjectURL(file);
+
+            // Update UI
+            document.getElementById('upload-prompt').classList.add('hidden');
+            const loaded = document.getElementById('reference-loaded');
+            loaded.classList.remove('hidden');
+
+            document.getElementById('ref-filename').textContent = file.name.length > 28 ? file.name.substring(0, 25) + '...' : file.name;
+            
+            // Get duration
+            const audio = new Audio(referenceAudioURL);
+            audio.onloadedmetadata = () => {
+                const min = Math.floor(audio.duration / 60);
+                const sec = Math.floor(audio.duration % 60);
+                document.getElementById('ref-duration').textContent = `${min}:${sec.toString().padStart(2, '0')} • ${Math.round(file.size / 1024)} KB`;
+            };
+
+            // Show analysis section
+            document.getElementById('voice-analysis').classList.remove('hidden');
+            
+            // Auto analyze after short delay
+            setTimeout(() => {
+                if (!document.getElementById('voice-analysis').classList.contains('hidden')) {
+                    analyzeVoice(true);
+                }
+            }, 800);
+        }
+
+        function playReferenceAudio(e) {
+            e.stopImmediatePropagation();
+            if (!referenceAudioURL) return;
+            
+            const audio = new Audio(referenceAudioURL);
+            audio.play();
+        }
+
+        function removeReference(e) {
+            e.stopImmediatePropagation();
+            
+            if (referenceAudioURL) URL.revokeObjectURL(referenceAudioURL);
+            referenceAudio = null;
+            referenceAudioURL = null;
+            clonedAudioBlob = null;
+
+            document.getElementById('upload-prompt').classList.remove('hidden');
+            document.getElementById('reference-loaded').classList.add('hidden');
+            document.getElementById('voice-analysis').classList.add('hidden');
+            document.getElementById('clone-result').classList.add('hidden');
+            
+            // reset file input
+            document.getElementById('audio-upload').value = '';
+        }
+
+        let isRecording = false;
+
+        function startVoiceRecording() {
+            navigator.mediaDevices.getUserMedia({ audio: true })
+                .then(stream => {
+                    mediaRecorder = new MediaRecorder(stream);
+                    audioChunks = [];
+
+                    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+                    
+                    mediaRecorder.onstop = () => {
+                        const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                        const file = new File([blob], `recording_${Date.now()}.webm`, { type: 'audio/webm' });
+                        
+                        loadReferenceAudio(file);
+                        
+                        // Stop all tracks
+                        stream.getTracks().forEach(track => track.stop());
+                    };
+
+                    mediaRecorder.start();
+                    isRecording = true;
+                    
+                    // Show recording UI
+                    document.getElementById('upload-prompt').classList.add('hidden');
+                    document.getElementById('recording-ui').classList.remove('hidden');
+                    
+                    // Timer
+                    let seconds = 0;
+                    const timerEl = document.getElementById('record-timer');
+                    timerEl.textContent = '00:00';
+                    
+                    recordInterval = setInterval(() => {
+                        seconds++;
+                        const min = Math.floor(seconds / 60).toString().padStart(2, '0');
+                        const sec = (seconds % 60).toString().padStart(2, '0');
+                        timerEl.textContent = `${min}:${sec}`;
+                        
+                        if (seconds > 45) {
+                            stopVoiceRecording();
+                        }
+                    }, 1000);
+                })
+                .catch(err => {
+                    alert('Не удалось получить доступ к микрофону. Разрешите доступ в настройках браузера.');
+                    console.error(err);
+                });
+        }
+
+        function stopVoiceRecording() {
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+                isRecording = false;
+                clearInterval(recordInterval);
+                
+                document.getElementById('recording-ui').classList.add('hidden');
+                document.getElementById('upload-prompt').classList.remove('hidden');
+            }
+        }
+
+        function analyzeVoice(auto = false) {
+            const analysisDiv = document.getElementById('voice-analysis');
+            
+            // Mock realistic metrics
+            const pitch = (Math.random() * 80 + 95).toFixed(0);
+            const tempo = (Math.random() * 1.4 + 0.85).toFixed(2);
+            const energy = ['Низкая', 'Средняя', 'Высокая'][Math.floor(Math.random()*3)];
+            const unique = (Math.random() * 35 + 65).toFixed(0);
+
+            document.getElementById('metric-pitch').textContent = `${pitch} Hz`;
+            document.getElementById('metric-tempo').textContent = `${tempo}x`;
+            document.getElementById('metric-energy').textContent = energy;
+            document.getElementById('metric-unique').textContent = `${unique}%`;
+
+            if (!auto) {
+                // Nice feedback
+            }
+        }
+
+        function cloneAndSpeak() {
+            const text = document.getElementById('clone-text').value.trim();
+            if (!text) {
+                alert('Введите текст для клонированного голоса');
+                return;
+            }
+
+            const resultArea = document.getElementById('clone-result');
+            resultArea.classList.add('hidden');
+
+            // Fake processing
+            setTimeout(() => {
+                resultArea.classList.remove('hidden');
+                
+                // Demo: speak with slightly modified params
+                const voice = getSelectedVoice();
+                const rate = parseFloat(document.getElementById('rate-slider').value);
+                const pitch = parseFloat(document.getElementById('pitch-slider').value);
+                const volume = parseFloat(document.getElementById('volume-slider').value);
+
+                const utterance = new SpeechSynthesisUtterance(text);
+                if (voice) utterance.voice = voice;
+                utterance.rate = rate;
+                utterance.pitch = pitch * 0.95;
+                utterance.volume = volume;
+
+                speechSynthesis.speak(utterance);
+
+                addToHistory(text, voice ? voice.name + ' (клон)' : 'Cloned Voice', rate, pitch);
+            }, 1650);
+        }
+
+        function playClonedResult() {
+            const text = document.getElementById('clone-text').value.trim();
+            if (!text) return;
+
+            const voice = getSelectedVoice();
+            const rate = parseFloat(document.getElementById('rate-slider').value);
+            const pitch = parseFloat(document.getElementById('pitch-slider').value);
+            const volume = parseFloat(document.getElementById('volume-slider').value);
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            if (voice) utterance.voice = voice;
+            utterance.rate = rate;
+            utterance.pitch = pitch * 0.92;
+            utterance.volume = volume;
+
+            speechSynthesis.speak(utterance);
+        }
+
+        function switchTab(tabIndex) {
+            const ttsPanel = document.getElementById('tts-panel');
+            const clonePanel = document.getElementById('clone-panel');
+            const tab0 = document.getElementById('tab-0');
+            const tab1 = document.getElementById('tab-1');
+
+            if (tabIndex === 0) {
+                ttsPanel.classList.remove('hidden');
+                clonePanel.classList.add('hidden');
+                tab0.classList.add('active');
+                tab1.classList.remove('active');
+            } else {
+                ttsPanel.classList.add('hidden');
+                clonePanel.classList.remove('hidden');
+                tab0.classList.remove('active');
+                tab1.classList.add('active');
+            }
+        }
+
+        function showInfoModal() {
+            document.getElementById('info-modal').classList.remove('hidden');
+            document.getElementById('info-modal').classList.add('flex');
+        }
+
+        function hideInfoModal() {
+            const modal = document.getElementById('info-modal');
+            modal.classList.remove('flex');
+            modal.classList.add('hidden');
+        }
+
+        function loadHistory() {
+            const saved = localStorage.getItem('neurovoice_history');
+            if (saved) {
+                history = JSON.parse(saved);
+                renderHistory();
+            } else {
+                renderHistory();
+            }
+        }
+
+        function initVoices() {
+            if (speechSynthesis.onvoiceschanged !== undefined) {
+                speechSynthesis.onvoiceschanged = () => {
+                    currentVoices = speechSynthesis.getVoices();
+                    populateVoiceSelect();
+                };
+            }
+            
+            setTimeout(() => {
+                currentVoices = speechSynthesis.getVoices();
+                if (currentVoices.length > 0) {
+                    populateVoiceSelect();
+                } else {
+                    setTimeout(() => {
+                        currentVoices = speechSynthesis.getVoices();
+                        populateVoiceSelect();
+                    }, 800);
+                }
+            }, 600);
+
+            document.getElementById('voice-select').addEventListener('focus', () => {
+                if (currentVoices.length === 0) refreshVoices();
+            });
+        }
+
+        function initKeyboardShortcuts() {
+            document.addEventListener('keydown', function(e) {
+                if (e.key === ' ' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'INPUT') {
+                    e.preventDefault();
+                    const ttsVisible = !document.getElementById('tts-panel').classList.contains('hidden');
+                    if (ttsVisible) {
+                        if (isSpeaking) {
+                            stopSpeaking();
+                        } else {
+                            speakText();
+                        }
+                    }
+                }
+                
+                if (e.key.toLowerCase() === '?' && document.activeElement.tagName !== 'TEXTAREA') {
+                    e.preventDefault();
+                    showInfoModal();
+                }
+            });
+
+            const textarea = document.getElementById('tts-text');
+            textarea.addEventListener('input', () => {
+                const len = textarea.value.length;
+                const countEl = document.getElementById('char-count');
+                countEl.textContent = `${len} / 3000`;
+                if (len > 3000) countEl.style.color = '#f87171';
+                else countEl.style.color = '';
+            });
+        }
+
+        function initEverything() {
+            initTailwind();
+            initSliders();
+            initVoices();
+            loadHistory();
+            initKeyboardShortcuts();
+
+            setTimeout(() => {
+                const txt = document.getElementById('tts-text');
+                if (txt && !txt.value) {
+                    txt.value = 'Привет! Это демонстрация NeuroVoice Studio. Я могу озвучивать любой текст естественным голосом и клонировать референсный голос.';
+                    document.getElementById('char-count').textContent = txt.value.length + ' / 3000';
+                }
+            }, 1200);
+
+            console.log('%c[NeuroVoice] App initialized successfully', 'color:#64748b');
+        }
+
+        window.onload = initEverything;
+    </script>
+</body>
+</html>
